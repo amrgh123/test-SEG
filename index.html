@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEG Calc Pro — Calculateur RIP & Calandre</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Police Inter & JetBrains Mono pour les cotes précises -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e2e',
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-amber-500 selection:text-slate-950">
+
+  <!-- ===================================================================== -->
+  <!-- EN-TÊTE SIMPLIFIÉ DE L'APPLICATION                                    -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3 shadow-sm">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-black text-sm shadow-sm shrink-0">
+          SEG
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-extrabold tracking-tight leading-none truncate">SEG Calc <span class="text-amber-500">Pro</span></h1>
+            <span id="sync-status-pill" onclick="openCloudModal()" title="Synchronisation Google Sheets" class="cursor-pointer text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-1 shrink-0">
+              <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              <span id="sync-status-text">Local</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions simples : Actualiser & Mode Jour/Nuit -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-sync-now" type="button" onclick="syncFromGoogleSheet(true)" title="Actualiser la liste des tissus" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95">
+          <svg id="icon-sync-spin" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
+        <button id="theme-toggle" type="button" aria-label="Changer le thème" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95">
+          <svg id="icon-sun" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5" /><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+          </svg>
+          <svg id="icon-moon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENEUR PRINCIPAL DES ÉCRANS                                        -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-4 pb-28 space-y-3.5">
+
+    <!-- =================================================================== -->
+    <!-- ÉCRAN 1 : CALCULATEUR PRINCIPAL ULTRA-SIMPLE (IMPRIMEUR)            -->
+    <!-- =================================================================== -->
+    <section id="screen-calculator" class="space-y-3.5">
+
+      <!-- ÉTAPE 1 : Choix du tissu -->
+      <div class="bg-white dark:bg-slate-850 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="select-bobine" class="text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            1. Choisir le tissu
+          </label>
+          <button type="button" onclick="switchTab('bobines')" class="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline">
+            + Gérer les tissus
+          </button>
+        </div>
+
+        <div class="relative">
+          <select id="select-bobine" class="w-full appearance-none bg-slate-100 dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus:border-amber-500 rounded-xl px-4 py-3.5 pr-10 text-base font-extrabold text-slate-900 dark:text-white outline-none transition">
+            <!-- Rempli dynamiquement en JS -->
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-500">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Note calandre uniquement si présente -->
+        <div id="selected-bobine-meta" class="text-xs text-slate-500 dark:text-slate-400"></div>
+      </div>
+
+      <!-- ÉTAPE 2 : Taille du cadre (Largeur & Hauteur) + Sens -->
+      <div class="bg-white dark:bg-slate-850 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            2. Taille du cadre fini (cm)
+          </span>
+          <!-- 3 raccourcis clairs -->
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="applyPreset(100, 100)" class="text-xs font-mono font-bold px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20 text-slate-700 dark:text-slate-300 transition">100×100</button>
+            <button type="button" onclick="applyPreset(100, 200)" class="text-xs font-mono font-bold px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20 text-slate-700 dark:text-slate-300 transition">100×200</button>
+            <button type="button" onclick="applyPreset(200, 250)" class="text-xs font-mono font-bold px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20 text-slate-700 dark:text-slate-300 transition">200×250</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Largeur -->
+          <div class="space-y-1">
+            <label for="input-width" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Largeur cadre (cm)</label>
+            <input id="input-width" type="number" inputmode="decimal" step="0.01" min="1" max="5000" value="100.0" placeholder="100.0"
+              class="w-full bg-slate-100 dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-3 font-mono text-2xl font-extrabold text-slate-900 dark:text-white outline-none transition" />
+            <div id="badge-axis-width" class="text-[11px] font-semibold text-amber-600 dark:text-amber-400">Sur laize rouleau</div>
+          </div>
+
+          <!-- Hauteur -->
+          <div class="space-y-1">
+            <label for="input-height" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Hauteur cadre (cm)</label>
+            <input id="input-height" type="number" inputmode="decimal" step="0.01" min="1" max="5000" value="250.0" placeholder="250.0"
+              class="w-full bg-slate-100 dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-3 font-mono text-2xl font-extrabold text-slate-900 dark:text-white outline-none transition" />
+            <div id="badge-axis-height" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Sur longueur rouleau</div>
+          </div>
+        </div>
+
+        <!-- Bouton simple pour tourner le visuel à 90° -->
+        <div class="pt-1 space-y-2.5">
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <button type="button" id="btn-orient-vertical" onclick="setOrientation('vertical')" class="orient-btn py-2.5 px-3 rounded-lg text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+              <span>Normal (0°)</span>
+            </button>
+            <button type="button" id="btn-orient-horizontal" onclick="setOrientation('horizontal')" class="orient-btn py-2.5 px-3 rounded-lg text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+              <span>Tourné à 90°</span>
+            </button>
+          </div>
+
+          <!-- Illustration visuelle du placement sur la bobine (Imprimeur) -->
+          <div class="bg-slate-50 dark:bg-slate-900/90 rounded-xl p-2.5 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
+            <svg id="svg-calc-orientation" viewBox="0 0 320 96" class="w-full max-w-[300px] h-auto" aria-label="Schéma placement sur rouleau">
+              <!-- Rouleau de tissu -->
+              <rect x="10" y="14" width="300" height="68" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <!-- Flèche sens de déroulement (Longueur) -->
+              <line x1="25" y1="88" x2="295" y2="88" stroke="#64748b" stroke-width="1.5"/>
+              <polygon points="295,85 302,88 295,91" fill="#64748b"/>
+              <text x="160" y="94" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="Inter, sans-serif" font-weight="700">LONGUEUR DU ROULEAU (sens défilement) →</text>
+              <!-- Flèche Laize (Hauteur du schéma) -->
+              <line x1="4" y1="18" x2="4" y2="78" stroke="#f59e0b" stroke-width="1.5"/>
+              <text x="16" y="11" fill="#f59e0b" font-size="8" font-family="Inter, sans-serif" font-weight="800">↕ LAIZE BOBINE</text>
+              <!-- Visuel placé sur le rouleau (mis à jour dynamiquement) -->
+              <g id="svg-calc-box">
+                <rect x="95" y="22" width="130" height="52" rx="5" fill="#f59e0b" fill-opacity="0.2" stroke="#f59e0b" stroke-width="2"/>
+                <text id="svg-calc-w-label" x="160" y="44" text-anchor="middle" fill="#fbbf24" font-size="10" font-family="JetBrains Mono, monospace" font-weight="800">L : 100 cm (Laize)</text>
+                <text id="svg-calc-h-label" x="160" y="60" text-anchor="middle" fill="#e2e8f0" font-size="9" font-family="JetBrains Mono, monospace" font-weight="700">H : 250 cm (Long.)</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- RÉSULTAT IMMÉDIAT : CE QUE L'IMPRIMEUR DOIT ENTRER DANS LE RIP    -->
+      <!-- ================================================================= -->
+      <div class="bg-slate-900 text-white rounded-3xl p-4 sm:p-5 shadow-xl border-2 border-amber-500/50 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400">
+            À régler dans le RIP
+          </span>
+          <button type="button" onclick="copyBothDimensions()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition active:scale-95">
+            Copier L × H
+          </button>
+        </div>
+
+        <!-- Largeur à imprimer -->
+        <div class="bg-slate-950 rounded-2xl p-3.5 border border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold text-slate-400">Largeur à imprimer</div>
+            <div class="flex items-baseline gap-1.5 mt-0.5">
+              <span id="res-rip-width" class="font-mono text-4xl font-extrabold text-amber-400 tracking-tight">0.00</span>
+              <span class="text-base font-bold text-slate-400">cm</span>
+            </div>
+            <div id="diff-rip-width" class="text-xs font-mono text-emerald-400 mt-0.5">+0.00 cm</div>
+          </div>
+
+          <button type="button" onclick="copySingleValue('res-rip-width', 'Largeur RIP')" class="px-5 py-4 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-extrabold text-sm shadow-lg transition shrink-0">
+            Copier
+          </button>
+        </div>
+
+        <!-- Hauteur à imprimer -->
+        <div class="bg-slate-950 rounded-2xl p-3.5 border border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold text-slate-400">Hauteur à imprimer</div>
+            <div class="flex items-baseline gap-1.5 mt-0.5">
+              <span id="res-rip-height" class="font-mono text-4xl font-extrabold text-amber-400 tracking-tight">0.00</span>
+              <span class="text-base font-bold text-slate-400">cm</span>
+            </div>
+            <div id="diff-rip-height" class="text-xs font-mono text-emerald-400 mt-0.5">+0.00 cm</div>
+          </div>
+
+          <button type="button" onclick="copySingleValue('res-rip-height', 'Hauteur RIP')" class="px-5 py-4 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-extrabold text-sm shadow-lg transition shrink-0">
+            Copier
+          </button>
+        </div>
+
+        <!-- Ligne discrète pour la couture -->
+        <div class="pt-1 flex items-center justify-between text-xs text-slate-300 px-1">
+          <span class="text-slate-400">Taille après calandre (couture) :</span>
+          <span id="res-sewing-dims" class="font-mono font-bold text-cyan-300">0.00 × 0.00 cm</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ÉCRAN 2 : LISTE DES TISSUS & TESTS                                  -->
+    <!-- =================================================================== -->
+    <section id="screen-bobines" class="hidden space-y-3.5">
+
+      <!-- En-tête + Bouton Ajouter -->
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold tracking-tight">Mes tissus testés</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Ajoutez ou modifiez un lot de tissu</p>
+        </div>
+        <button type="button" onclick="openBobineModal()" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-extrabold text-sm px-4 py-2.5 rounded-xl shadow-md flex items-center gap-1.5 transition">
+          <span>+ Nouveau tissu</span>
+        </button>
+      </div>
+
+      <!-- Barre de recherche -->
+      <div class="relative">
+        <input id="search-bobine" type="text" placeholder="Rechercher un tissu..."
+          class="w-full bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 focus:border-amber-500 rounded-xl pl-10 pr-4 py-3 text-sm outline-none shadow-sm transition" />
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+      </div>
+
+      <!-- Liste dynamique -->
+      <div id="bobines-list" class="space-y-3"></div>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ÉCRAN 3 : TABLEAU HISTORIQUE DES TESTS (EXPORTABLE CSV)             -->
+    <!-- =================================================================== -->
+    <section id="screen-history" class="hidden space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold tracking-tight">Tableau Historique</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Journal chronologique des tests enregistrés</p>
+        </div>
+        <button type="button" onclick="exportHistoryCSV()" class="bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-extrabold text-xs px-3.5 py-2.5 rounded-xl shadow-md flex items-center gap-1.5 transition">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Export Excel (CSV)</span>
+        </button>
+      </div>
+
+      <!-- Tableau responsive avec défilement horizontal fluide -->
+      <div class="bg-white dark:bg-slate-850 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="py-3 px-3">Date / Action</th>
+                <th class="py-3 px-3">Tissu / Lot</th>
+                <th class="py-3 px-3">Papier</th>
+                <th class="py-3 px-3">Calandre (L×H)</th>
+                <th class="py-3 px-3">Cadre Test</th>
+                <th class="py-3 px-3 text-amber-600 dark:text-amber-400">RIP 1m×1m</th>
+                <th class="py-3 px-3">Notes</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body" class="divide-y divide-slate-200/70 dark:divide-slate-800 font-mono">
+              <!-- Lignes générées dynamiquement -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- BARRE DE NAVIGATION INFÉRIEURE (3 ONGLETS CLAIRS)                     -->
+  <!-- ===================================================================== -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-3 py-2 shadow-lg">
+    <div class="max-w-lg mx-auto grid grid-cols-3 gap-2">
+      <button type="button" id="nav-calculator" onclick="switchTab('calculator')" class="flex items-center justify-center gap-1.5 py-3 px-2 rounded-2xl font-extrabold text-xs sm:text-sm transition">
+        <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/>
+        </svg>
+        Calculateur
+      </button>
+
+      <button type="button" id="nav-bobines" onclick="switchTab('bobines')" class="flex items-center justify-center gap-1.5 py-3 px-2 rounded-2xl font-extrabold text-xs sm:text-sm transition">
+        <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+        </svg>
+        <span>Tissus</span>
+        <span id="badge-bobines-count" class="text-[11px] font-mono font-extrabold px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950">0</span>
+      </button>
+
+      <button type="button" id="nav-history" onclick="switchTab('history')" class="flex items-center justify-center gap-1.5 py-3 px-2 rounded-2xl font-extrabold text-xs sm:text-sm transition">
+        <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        <span>Historique</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- MODALE D'AJOUT / ÉDITION D'UNE BOBINE (TEST ÉTALON PARAMÉTRABLE)      -->
+  <!-- ===================================================================== -->
+  <div id="modal-bobine" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col">
+
+      <!-- En-tête Modale -->
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <div>
+          <h3 id="modal-title" class="text-lg font-extrabold">Nouveau tissu</h3>
+          <p id="modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400">Suivez les schémas ci-dessous pour entrer vos mesures</p>
+        </div>
+        <button type="button" onclick="closeBobineModal()" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Corps du Formulaire (Scrollable) -->
+      <form id="form-bobine" class="p-5 space-y-4 overflow-y-auto flex-1">
+        <input type="hidden" id="edit-bobine-id" />
+
+        <!-- Identification du lot & Date -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="field-name" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Nom du tissu / N° de lot *
+            </label>
+            <input id="field-name" type="text" required placeholder="ex: Panopac Lot #12"
+              class="w-full bg-slate-100 dark:bg-slate-850 border-2 border-slate-200 dark:border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none transition" />
+          </div>
+          <div>
+            <label for="field-date" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Date du test
+            </label>
+            <input id="field-date" type="date" required
+              class="w-full bg-slate-100 dark:bg-slate-850 border-2 border-slate-200 dark:border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2.5 text-sm font-mono font-bold outline-none transition" />
+          </div>
+        </div>
+
+        <!-- ÉTAPE 1 : Dimensions imprimées sur le papier -->
+        <div class="bg-slate-100/80 dark:bg-slate-850/90 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-1">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              1. Carré ou rectangle imprimé (Papier)
+            </span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="setPaperPreset(96, 96)" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 hover:bg-indigo-500/20 transition">96×96</button>
+              <button type="button" onclick="setPaperPreset(100, 100)" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 hover:bg-indigo-500/20 transition">100×100</button>
+              <button type="button" onclick="setPaperPreset(100, 120)" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 hover:bg-indigo-500/20 transition">100×120</button>
+            </div>
+          </div>
+
+          <!-- Illustration Étape 1 : Feuille papier avec cotes Largeur & Hauteur -->
+          <div class="bg-white dark:bg-slate-900 rounded-xl p-2.5 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
+            <svg viewBox="0 0 300 105" class="w-full max-w-[280px] h-auto" aria-label="Illustration papier imprimé">
+              <!-- Cote Largeur en haut -->
+              <line x1="90" y1="14" x2="210" y2="14" stroke="#6366f1" stroke-width="1.5"/>
+              <polygon points="90,11 84,14 90,17" fill="#6366f1"/>
+              <polygon points="210,11 216,14 210,17" fill="#6366f1"/>
+              <text id="svg-paper-w-txt" x="150" y="10" text-anchor="middle" fill="#6366f1" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="800">Largeur : 100.0 cm</text>
+
+              <!-- Rectangle imprimé -->
+              <rect x="85" y="22" width="130" height="72" rx="6" fill="#6366f1" fill-opacity="0.12" stroke="#6366f1" stroke-width="2"/>
+              <text x="150" y="55" text-anchor="middle" fill="#6366f1" font-size="10" font-family="Inter, sans-serif" font-weight="800">PAPIER IMPRIMÉ</text>
+              <text x="150" y="69" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-family="Inter, sans-serif">(Avant calandre)</text>
+
+              <!-- Cote Hauteur à droite -->
+              <line x1="226" y1="24" x2="226" y2="92" stroke="#6366f1" stroke-width="1.5"/>
+              <polygon points="223,24 226,18 229,24" fill="#6366f1"/>
+              <polygon points="223,92 226,98 229,92" fill="#6366f1"/>
+              <text id="svg-paper-h-txt" x="234" y="61" fill="#6366f1" font-size="9" font-family="JetBrains Mono, monospace" font-weight="800">H: 100 cm</text>
+            </svg>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="field-paper-w" class="block text-xs font-semibold mb-1">Largeur papier (cm)</label>
+              <input id="field-paper-w" type="number" inputmode="decimal" step="0.01" min="10" max="500" required value="100.00" placeholder="ex: 100.00"
+                class="w-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2.5 font-mono text-base font-bold outline-none" />
+            </div>
+            <div>
+              <label for="field-paper-h" class="block text-xs font-semibold mb-1">Hauteur papier (cm)</label>
+              <input id="field-paper-h" type="number" inputmode="decimal" step="0.01" min="10" max="500" required value="100.00" placeholder="ex: 100.00"
+                class="w-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2.5 font-mono text-base font-bold outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- ÉTAPE 2 : Passage Calandre & Attribution Laize / Longueur -->
+        <div class="bg-slate-100/80 dark:bg-slate-850/90 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+              2. Mesure après calandre (Sur la bobine)
+            </span>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Sens du papier sur le rouleau de tissu :
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-test-orient-normal" onclick="setTestOrientation('normal')" class="p-2.5 rounded-xl border-2 text-left transition">
+                <div class="text-xs font-extrabold">Sens normal (0°)</div>
+                <div id="lbl-orient-normal-desc" class="text-[11px] font-mono opacity-85 mt-0.5">Larg. → Laize | Haut. → Long.</div>
+              </button>
+              <button type="button" id="btn-test-orient-rotated" onclick="setTestOrientation('rotated')" class="p-2.5 rounded-xl border-2 text-left transition">
+                <div class="text-xs font-extrabold">Tourné à 90°</div>
+                <div id="lbl-orient-rotated-desc" class="text-[11px] font-mono opacity-85 mt-0.5">Haut. → Laize | Larg. → Long.</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Illustration Étape 2 : Rouleau de tissu avec Laize (verticale) & Longueur (horizontale) -->
+          <div class="bg-white dark:bg-slate-900 rounded-xl p-2.5 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
+            <svg viewBox="0 0 320 112" class="w-full max-w-[300px] h-auto" aria-label="Illustration calandre laize et longueur">
+              <!-- Rouleau de tissu -->
+              <rect x="68" y="14" width="236" height="74" rx="8" fill="#f59e0b" fill-opacity="0.08" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <text x="275" y="25" text-anchor="end" fill="#d97706" font-size="8" font-family="Inter, sans-serif" font-weight="800">BOBINE TISSU</text>
+
+              <!-- Flèche LAIZE (Largeur du rouleau) -->
+              <line x1="58" y1="18" x2="58" y2="84" stroke="#f59e0b" stroke-width="2"/>
+              <polygon points="55,18 58,12 61,18" fill="#f59e0b"/>
+              <polygon points="55,84 58,90 61,84" fill="#f59e0b"/>
+              <text x="52" y="48" text-anchor="end" fill="#f59e0b" font-size="9" font-family="Inter, sans-serif" font-weight="800">LAIZE</text>
+              <text id="svg-cal-laize-val" x="52" y="60" text-anchor="end" fill="#94a3b8" font-size="8.5" font-family="JetBrains Mono, monospace" font-weight="700">ex: 98.1 cm</text>
+
+              <!-- Carré sublimé sur le tissu -->
+              <rect x="122" y="26" width="128" height="50" rx="5" fill="#f59e0b" fill-opacity="0.22" stroke="#f59e0b" stroke-width="2"/>
+              <text x="186" y="48" text-anchor="middle" fill="#f59e0b" font-size="9.5" font-family="Inter, sans-serif" font-weight="800">TISSU APRÈS CALANDRE</text>
+              <text id="svg-cal-axes-summary" x="186" y="62" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="JetBrains Mono, monospace">Laize: 100→? | Long: 100→?</text>
+
+              <!-- Flèche LONGUEUR (Sens défilement calandre) -->
+              <line x1="74" y1="98" x2="298" y2="98" stroke="#10b981" stroke-width="2"/>
+              <polygon points="74,95 68,98 74,101" fill="#10b981"/>
+              <polygon points="298,95 304,98 298,101" fill="#10b981"/>
+              <text id="svg-cal-long-val" x="186" y="109" text-anchor="middle" fill="#10b981" font-size="9" font-family="Inter, sans-serif" font-weight="800">LONGUEUR ROULEAU (ex: 98.5 cm) →</text>
+            </svg>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="field-cal-laize" class="block text-xs font-bold text-amber-600 dark:text-amber-400 mb-1">
+                Mesure LAIZE bobine (cm)
+              </label>
+              <div id="hint-paper-laize" class="text-[11px] font-mono text-slate-500 mb-1">Papier : 100.00 cm</div>
+              <input id="field-cal-laize" type="number" inputmode="decimal" step="0.01" min="10" max="500" required placeholder="ex: 98.10"
+                class="w-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2.5 font-mono text-base font-bold outline-none" />
+            </div>
+            <div>
+              <label for="field-cal-long" class="block text-xs font-bold text-emerald-600 dark:text-emerald-400 mb-1">
+                Mesure LONGUEUR bobine (cm)
+              </label>
+              <div id="hint-paper-long" class="text-[11px] font-mono text-slate-500 mb-1">Papier : 100.00 cm</div>
+              <input id="field-cal-long" type="number" inputmode="decimal" step="0.01" min="10" max="500" required placeholder="ex: 98.50"
+                class="w-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 font-mono text-base font-bold outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- ÉTAPE 3 : Test d'élasticité (Dimensions du cadre de test pour tension parfaite) -->
+        <div class="bg-slate-100/80 dark:bg-slate-850/90 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-1">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
+              3. Test tension sur cadre aluminium
+            </span>
+            <button type="button" onclick="copyPaperToFrameTest()" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-700 dark:text-cyan-300 transition">
+              Même taille que papier
+            </button>
+          </div>
+
+          <!-- Illustration Étape 3 : Cadre aluminium SEG avec profilé rainuré -->
+          <div class="bg-white dark:bg-slate-900 rounded-xl p-2.5 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
+            <svg viewBox="0 0 300 100" class="w-full max-w-[280px] h-auto" aria-label="Illustration cadre aluminium SEG">
+              <!-- Cadre aluminium extérieur -->
+              <rect x="75" y="16" width="150" height="68" rx="4" fill="none" stroke="#64748b" stroke-width="5"/>
+              <!-- Tissu tendu à l'intérieur -->
+              <rect x="80" y="21" width="140" height="58" fill="#06b6d4" fill-opacity="0.14" stroke="#06b6d4" stroke-width="1.5" stroke-dasharray="3 2"/>
+              <text x="150" y="47" text-anchor="middle" fill="#0891b2" font-size="9.5" font-family="Inter, sans-serif" font-weight="800">CADRE ALU SEG</text>
+              <text x="150" y="60" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="Inter, sans-serif">Tension parfaite sans plis</text>
+
+              <!-- Flèche Cadre Laize (verticale) -->
+              <line x1="62" y1="16" x2="62" y2="84" stroke="#06b6d4" stroke-width="1.8"/>
+              <text id="svg-frame-laize-txt" x="56" y="48" text-anchor="end" fill="#06b6d4" font-size="8.5" font-family="Inter, sans-serif" font-weight="800">LAIZE</text>
+              <text id="svg-frame-laize-val" x="56" y="60" text-anchor="end" fill="#94a3b8" font-size="8" font-family="JetBrains Mono, monospace">ex: 99.0 cm</text>
+
+              <!-- Flèche Cadre Longueur (horizontale) -->
+              <line x1="75" y1="93" x2="225" y2="93" stroke="#06b6d4" stroke-width="1.8"/>
+              <text id="svg-frame-long-val" x="150" y="100" text-anchor="middle" fill="#06b6d4" font-size="8.5" font-family="Inter, sans-serif" font-weight="800">CADRE LONGUEUR (ex: 99.3 cm)</text>
+            </svg>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="field-ideal-laize" class="block text-xs font-semibold mb-1">Cadre sens LAIZE (cm)</label>
+              <input id="field-ideal-laize" type="number" inputmode="decimal" step="0.01" min="10" max="500" required placeholder="ex: 99.00"
+                class="w-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2.5 font-mono text-base font-bold outline-none" />
+            </div>
+            <div>
+              <label for="field-ideal-long" class="block text-xs font-semibold mb-1">Cadre sens LONGUEUR (cm)</label>
+              <input id="field-ideal-long" type="number" inputmode="decimal" step="0.01" min="10" max="500" required placeholder="ex: 99.30"
+                class="w-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2.5 font-mono text-base font-bold outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- ÉTAPE 4 : Aperçu des 4 coefficients & Résultat pour un cadre étalon de 1m x 1m (100x100 cm) -->
+        <div class="bg-gradient-to-br from-slate-900 to-slate-850 text-slate-200 rounded-2xl p-4 border-2 border-emerald-500/40 space-y-3 shadow-lg">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <span class="font-extrabold text-emerald-400 uppercase tracking-wider text-xs flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Résultat pour cadre 1 m × 1 m (100×100 cm)
+            </span>
+            <span class="text-[10px] font-mono text-slate-400">Étalon 100 cm</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800">
+              <div class="text-[10px] font-bold uppercase text-slate-400">RIP Laize (100 cm)</div>
+              <div class="flex items-baseline gap-1 mt-0.5">
+                <span id="prev-1m-rip-laize" class="font-mono text-xl font-extrabold text-amber-400">100.00</span>
+                <span class="text-xs text-slate-400">cm</span>
+              </div>
+              <div id="prev-1m-diff-laize" class="text-[11px] font-mono text-emerald-400 mt-0.5">+0.00 cm (+0.00%)</div>
+            </div>
+
+            <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800">
+              <div class="text-[10px] font-bold uppercase text-slate-400">RIP Longueur (100 cm)</div>
+              <div class="flex items-baseline gap-1 mt-0.5">
+                <span id="prev-1m-rip-long" class="font-mono text-xl font-extrabold text-amber-400">100.00</span>
+                <span class="text-xs text-slate-400">cm</span>
+              </div>
+              <div id="prev-1m-diff-long" class="text-[11px] font-mono text-emerald-400 mt-0.5">+0.00 cm (+0.00%)</div>
+            </div>
+          </div>
+
+          <div class="bg-cyan-950/50 border border-cyan-500/30 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+            <span class="text-cyan-300 font-semibold">Couture après calandre (1m×1m) :</span>
+            <span id="prev-1m-sewing" class="font-mono font-bold text-white">100.00 × 100.00 cm</span>
+          </div>
+
+          <div class="pt-1 border-t border-slate-800/80 grid grid-cols-2 gap-1.5 font-mono text-[11px] text-slate-400">
+            <div>Retrait Laize : <span id="prev-ret-laize" class="text-slate-200 font-bold">1.0000</span></div>
+            <div>Retrait Long. : <span id="prev-ret-long" class="text-slate-200 font-bold">1.0000</span></div>
+            <div>Tension Laize : <span id="prev-ten-laize" class="text-cyan-400 font-bold">1.0000</span></div>
+            <div>Tension Long. : <span id="prev-ten-long" class="text-cyan-400 font-bold">1.0000</span></div>
+          </div>
+        </div>
+
+        <!-- Notes calandre -->
+        <div>
+          <label for="field-notes" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            Notes calandre (optionnel)
+          </label>
+          <input id="field-notes" type="text" placeholder="ex: 200°C - 1.2 m/min - Pression 3 bars"
+            class="w-full bg-slate-100 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+        </div>
+
+        <!-- Boutons d'action -->
+        <div class="pt-2 flex items-center gap-3">
+          <button type="button" onclick="closeBobineModal()" class="flex-1 py-3 rounded-xl font-bold text-sm bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition">
+            Annuler
+          </button>
+          <button type="submit" class="flex-[2] py-3 rounded-xl font-extrabold text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20 transition">
+            Enregistrer & Synchroniser
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODALE CONFIGURATION GOOGLE SHEETS (BASE DE DONNÉES PARTAGÉE)         -->
+  <!-- ===================================================================== -->
+  <div id="modal-cloud" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-emerald-500/15 text-emerald-500">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold">Base de données Google Sheets</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Partage en temps réel avec les collègues</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeCloudModal()" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="field-sheet-url" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            URL de l'application Web Google Apps Script
+          </label>
+          <input id="field-sheet-url" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+            class="w-full bg-slate-100 dark:bg-slate-850 border-2 border-slate-200 dark:border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 font-mono text-xs outline-none" />
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+            Collez l'URL obtenue lors du déploiement de votre Google Sheet. Toutes les bobines ajoutées ou modifiées seront enregistrées automatiquement dans le tableau partagé.
+          </p>
+        </div>
+
+        <div class="bg-slate-100 dark:bg-slate-850 rounded-xl p-3 text-xs space-y-1.5 border border-slate-200 dark:border-slate-800">
+          <div class="font-bold text-slate-700 dark:text-slate-200">Astuce partage équipe :</div>
+          <p class="text-slate-500 dark:text-slate-400 leading-relaxed">
+            Vous pouvez aussi coller cette URL directement dans la variable <code class="font-mono text-emerald-500">DEFAULT_SHEET_API_URL</code> du fichier <code class="font-mono">index.html</code> sur GitHub afin que vos collègues n'aient rien à configurer.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 pt-2">
+        <button type="button" onclick="pushAllLocalToSheet()" class="px-3.5 py-2.5 rounded-xl font-bold text-xs bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 transition">
+          Envoyer mes lots locaux
+        </button>
+        <button type="button" onclick="saveCloudConfig()" class="flex-1 py-2.5 rounded-xl font-extrabold text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20 transition">
+          Connecter & Synchroniser
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODALE DE CONFIRMATION DE SUPPRESSION                                 -->
+  <!-- ===================================================================== -->
+  <div id="modal-confirm-delete" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3 text-rose-500">
+        <div class="p-2.5 rounded-xl bg-rose-500/15">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Supprimer cette bobine ?</h3>
+      </div>
+      <p id="delete-confirm-text" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        Cette action supprimera définitivement les mesures de test associées à ce lot.
+      </p>
+      <div class="flex items-center gap-2.5 pt-1">
+        <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl font-bold text-xs bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+          Annuler
+        </button>
+        <button type="button" id="btn-confirm-delete-action" class="flex-1 py-2.5 rounded-xl font-extrabold text-xs bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-600/20">
+          Supprimer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION (FEEDBACK COPIE & SAUVEGARDE)                      -->
+  <!-- ===================================================================== -->
+  <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div class="bg-slate-900 dark:bg-white text-white dark:text-slate-950 px-4 py-2.5 rounded-full shadow-xl font-bold text-xs flex items-center gap-2 border border-slate-700 dark:border-slate-200">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-message">Copié !</span>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MOTEUR JAVASCRIPT : STOCKAGE, GOOGLE SHEETS SYNC & CALCULS SEG        -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * =========================================================================
+     * CONFIGURATION GOOGLE SHEETS PARTAGÉ (À RENSEIGNER UNE SEULE FOIS)
+     * Collez votre URL Google Apps Script ci-dessous avant d'envoyer sur GitHub
+     * Exemple : 'https://script.google.com/macros/s/AKfycbx.../exec'
+     * =========================================================================
+     */
+    const DEFAULT_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwDSISefk-tuu8Pbm07YkP3sB_zb91r0St054DELuTDhWpze3c7ZWCpbvFVN6optByZ1A/exec';
+
+    const STORAGE_KEY = 'seg_calc_pro_bobines_v2';
+    const HISTORY_STORAGE_KEY = 'seg_calc_pro_history_v1';
+    const STATE_KEY = 'seg_calc_pro_state_v2';
+    const SHEET_URL_STORAGE_KEY = 'seg_calc_pro_sheet_url_v1';
+
+    const DEFAULT_BOBINES = [
+      {
+        id: 'bob-panopac-12',
+        name: 'Panopac Lot #12',
+        date: '2026-12-10',
+        paperW: 96.00,
+        paperH: 96.00,
+        testOrientation: 'normal',
+        calLaize: 94.10,
+        calLong: 94.50,
+        idealLaize: 95.00,
+        idealLong: 95.30,
+        notes: '200°C - 1.2 m/min (Test cadre étalon 96×96)'
+      },
+      {
+        id: 'bob-g4-04',
+        name: 'G4 Satiné #04',
+        date: '2026-12-08',
+        paperW: 100.00,
+        paperH: 100.00,
+        testOrientation: 'normal',
+        calLaize: 97.70,
+        calLong: 98.15,
+        idealLaize: 98.50,
+        idealLong: 99.00,
+        notes: '195°C - 1.4 m/min (Maille extensible 1m×1m)'
+      },
+      {
+        id: 'bob-lightex-08',
+        name: 'Lightex #08',
+        date: '2026-12-05',
+        paperW: 100.00,
+        paperH: 120.00,
+        testOrientation: 'rotated',
+        calLaize: 118.25,
+        calLong: 98.85,
+        idealLaize: 119.20,
+        idealLong: 99.60,
+        notes: '205°C - 1.1 m/min (Test rectangle 100×120 tourné 90°)'
+      }
+    ];
+
+    let bobines = [];
+    let historyLogs = [];
+    let appState = {
+      selectedBobineId: 'bob-panopac-12',
+      orientation: 'vertical',
+      width: 100.0,
+      height: 250.0
+    };
+    let modalTestOrientation = 'normal';
+    let pendingDeleteId = null;
+    let toastTimeout = null;
+
+    /**
+     * Récupère l'URL de l'API Google Sheets (soit codée en dur, soit enregistrée dans le navigateur)
+     */
+    function getSheetApiUrl() {
+      const saved = localStorage.getItem(SHEET_URL_STORAGE_KEY);
+      return (saved && saved.trim()) ? saved.trim() : DEFAULT_SHEET_API_URL.trim();
+    }
+
+    /**
+     * Initialisation au chargement
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadData();
+      setupEventListeners();
+      renderBobineSelect();
+      renderBobinesList();
+      renderHistoryTable();
+      updateOrientationUI();
+      calculateAndRender();
+      switchTab('calculator');
+
+      // Si une URL Google Sheets est configurée, synchroniser automatiquement au démarrage
+      if (getSheetApiUrl()) {
+        syncFromGoogleSheet(false);
+      } else {
+        updateSyncBadge('local', 'Mode local');
+      }
+    });
+
+    function initTheme() {
+      const savedTheme = localStorage.getItem('seg_calc_theme');
+      if (savedTheme === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('seg_calc_theme', isDark ? 'dark' : 'light');
+      });
+    }
+
+    function loadData() {
+      try {
+        const rawBobines = localStorage.getItem(STORAGE_KEY);
+        if (rawBobines) {
+          const parsed = JSON.parse(rawBobines);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            bobines = parsed.map(normalizeBobine);
+          } else {
+            bobines = [...DEFAULT_BOBINES];
+            saveBobinesLocally();
+          }
+        } else {
+          bobines = [...DEFAULT_BOBINES];
+          saveBobinesLocally();
+        }
+
+        const rawState = localStorage.getItem(STATE_KEY);
+        if (rawState) {
+          appState = { ...appState, ...JSON.parse(rawState) };
+        }
+
+        const rawHistory = localStorage.getItem(HISTORY_STORAGE_KEY);
+        if (rawHistory) {
+          historyLogs = JSON.parse(rawHistory);
+        } else {
+          // Initialiser l'historique avec les bobines existantes
+          historyLogs = bobines.map(b => createHistoryEntry('INITIALISATION', b));
+          saveHistoryLocally();
+        }
+      } catch (e) {
+        bobines = [...DEFAULT_BOBINES];
+      }
+
+      if (!bobines.some(b => b.id === appState.selectedBobineId) && bobines.length > 0) {
+        appState.selectedBobineId = bobines[0].id;
+      }
+
+      document.getElementById('input-width').value = appState.width;
+      document.getElementById('input-height').value = appState.height;
+    }
+
+    function normalizeBobine(b) {
+      return {
+        id: String(b.id || 'bob-' + Date.now()),
+        name: String(b.name || 'Tissu sans nom'),
+        date: String(b.date || new Date().toISOString().split('T')[0]).split('T')[0],
+        paperW: parseFloat(b.paperW) || 100.0,
+        paperH: parseFloat(b.paperH) || 100.0,
+        testOrientation: b.testOrientation === 'rotated' ? 'rotated' : 'normal',
+        calLaize: parseFloat(b.calLaize) || 100.0,
+        calLong: parseFloat(b.calLong) || 100.0,
+        idealLaize: parseFloat(b.idealLaize) || 100.0,
+        idealLong: parseFloat(b.idealLong) || 100.0,
+        notes: String(b.notes || '')
+      };
+    }
+
+    function saveBobinesLocally() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(bobines));
+        document.getElementById('badge-bobines-count').textContent = bobines.length;
+      } catch (e) {
+        console.error('Erreur localStorage:', e);
+      }
+    }
+
+    function createHistoryEntry(actionLabel, b) {
+      const c = computeCoefficients(b);
+      return {
+        timestamp: new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+        action: actionLabel,
+        id: b.id,
+        name: b.name,
+        date: b.date,
+        paper: `${b.paperW}×${b.paperH}`,
+        cal: `${b.calLaize.toFixed(2)}×${b.calLong.toFixed(2)}`,
+        ideal: `${b.idealLaize.toFixed(2)}×${b.idealLong.toFixed(2)}`,
+        rip1m: `${(100 * c.facteurRipLaize).toFixed(2)}×${(100 * c.facteurRipLong).toFixed(2)}`,
+        notes: b.notes || ''
+      };
+    }
+
+    function saveHistoryLocally() {
+      try {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(historyLogs));
+      } catch (e) {
+        console.error('Erreur sauvegarde historique:', e);
+      }
+    }
+
+    function renderHistoryTable() {
+      const tbody = document.getElementById('history-table-body');
+      if (!tbody) return;
+
+      if (historyLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center font-sans text-slate-500">Aucun historique enregistré pour le moment.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = historyLogs.map(entry => {
+        const badgeColor = entry.action === 'NOUVEAU TEST'
+          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+          : entry.action === 'MODIFICATION'
+            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+            : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400';
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/60 transition">
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <div class="text-[11px] font-bold text-slate-800 dark:text-slate-200">${escapeHtml(entry.timestamp)}</div>
+              <span class="inline-block mt-0.5 text-[9px] font-sans font-extrabold px-1.5 py-0.5 rounded ${badgeColor}">${escapeHtml(entry.action)}</span>
+            </td>
+            <td class="py-2.5 px-3 font-sans font-extrabold text-slate-900 dark:text-white whitespace-nowrap">${escapeHtml(entry.name)}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap text-slate-600 dark:text-slate-300">${escapeHtml(entry.paper)} cm</td>
+            <td class="py-2.5 px-3 whitespace-nowrap text-slate-600 dark:text-slate-300">${escapeHtml(entry.cal)} cm</td>
+            <td class="py-2.5 px-3 whitespace-nowrap text-slate-600 dark:text-slate-300">${escapeHtml(entry.ideal)} cm</td>
+            <td class="py-2.5 px-3 whitespace-nowrap font-extrabold text-amber-600 dark:text-amber-400">${escapeHtml(entry.rip1m)} cm</td>
+            <td class="py-2.5 px-3 font-sans text-slate-500 dark:text-slate-400 max-w-[160px] truncate">${escapeHtml(entry.notes || '—')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportHistoryCSV() {
+      if (historyLogs.length === 0) {
+        showToast('Aucune donnée à exporter');
+        return;
+      }
+      const headers = ['Horodatage', 'Action', 'Tissu / Lot', 'Date Test', 'Papier (cm)', 'Calandre Laize x Long (cm)', 'Cadre Test (cm)', 'RIP 1m x 1m (cm)', 'Notes'];
+      const rows = historyLogs.map(e => [
+        `"${e.timestamp}"`,
+        `"${e.action}"`,
+        `"${e.name.replace(/"/g, '""')}"`,
+        `"${e.date}"`,
+        `"${e.paper}"`,
+        `"${e.cal}"`,
+        `"${e.ideal}"`,
+        `"${e.rip1m}"`,
+        `"${(e.notes || '').replace(/"/g, '""')}"`
+      ].join(';'));
+
+      const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `historique_tests_SEG_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Fichier Excel (CSV) téléchargé');
+    }
+
+    function saveAppState() {
+      try {
+        localStorage.setItem(STATE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    /**
+     * =========================================================================
+     * SYNCHRONISATION AVEC GOOGLE SHEETS (LECTURE, ÉCRITURE, SUPPRESSION)
+     * =========================================================================
+     */
+    function updateSyncBadge(status, label) {
+      const pill = document.getElementById('sync-status-pill');
+      const dot = document.getElementById('sync-status-dot');
+      const text = document.getElementById('sync-status-text');
+
+      text.textContent = label;
+
+      if (status === 'connected') {
+        pill.className = 'cursor-pointer text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center gap-1 shrink-0';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+      } else if (status === 'syncing') {
+        pill.className = 'cursor-pointer text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center gap-1 shrink-0';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping';
+      } else if (status === 'error') {
+        pill.className = 'cursor-pointer text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center gap-1 shrink-0';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+      } else {
+        pill.className = 'cursor-pointer text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-1 shrink-0';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+      }
+    }
+
+    async function syncFromGoogleSheet(showFeedback = true) {
+      const url = getSheetApiUrl();
+      if (!url) {
+        if (showFeedback) openCloudModal();
+        return;
+      }
+
+      const spinIcon = document.getElementById('icon-sync-spin');
+      spinIcon.classList.add('animate-spin');
+      updateSyncBadge('syncing', 'Sync...');
+
+      try {
+        const response = await fetch(url + '?action=list', { method: 'GET' });
+        const result = await response.json();
+
+        if (result && result.status === 'ok' && Array.isArray(result.data)) {
+          if (result.data.length > 0) {
+            bobines = result.data.map(normalizeBobine);
+            saveBobinesLocally();
+            if (!bobines.some(b => b.id === appState.selectedBobineId)) {
+              appState.selectedBobineId = bobines[0].id;
+              saveAppState();
+            }
+            renderBobineSelect();
+            renderBobinesList(document.getElementById('search-bobine').value);
+            calculateAndRender();
+          }
+          if (Array.isArray(result.history) && result.history.length > 0) {
+            historyLogs = result.history;
+            saveHistoryLocally();
+            renderHistoryTable();
+          }
+          updateSyncBadge('connected', 'Sheet OK');
+          if (showFeedback) showToast('Synchronisé avec Google Sheets');
+        } else {
+          throw new Error('Format de réponse invalide');
+        }
+      } catch (err) {
+        console.error('Erreur sync GET:', err);
+        updateSyncBadge('error', 'Hors-ligne');
+        if (showFeedback) showToast('Impossible de joindre Google Sheets');
+      } finally {
+        spinIcon.classList.remove('animate-spin');
+      }
+    }
+
+    async function sendActionToGoogleSheet(payload) {
+      const url = getSheetApiUrl();
+      if (!url) return;
+
+      updateSyncBadge('syncing', 'Envoi...');
+      try {
+        // Utilisation de text/plain pour éviter les blocages CORS preflight sur Google Apps Script
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        if (result && result.status === 'ok') {
+          updateSyncBadge('connected', 'Sheet OK');
+          showToast('Enregistré dans Google Sheets');
+        } else {
+          throw new Error('Erreur écriture Sheet');
+        }
+      } catch (err) {
+        console.error('Erreur sync POST:', err);
+        updateSyncBadge('error', 'Hors-ligne');
+        showToast('Sauvé en local (Sheet inaccessible)');
+      }
+    }
+
+    function openCloudModal() {
+      document.getElementById('field-sheet-url').value = getSheetApiUrl();
+      document.getElementById('modal-cloud').classList.remove('hidden');
+    }
+
+    function closeCloudModal() {
+      document.getElementById('modal-cloud').classList.add('hidden');
+    }
+
+    function saveCloudConfig() {
+      const url = document.getElementById('field-sheet-url').value.trim();
+      localStorage.setItem(SHEET_URL_STORAGE_KEY, url);
+      closeCloudModal();
+      if (url) {
+        syncFromGoogleSheet(true);
+      } else {
+        updateSyncBadge('local', 'Local');
+        showToast('Mode local activé');
+      }
+    }
+
+    async function pushAllLocalToSheet() {
+      const url = document.getElementById('field-sheet-url').value.trim();
+      if (!url) {
+        showToast('Collez d\'abord l\'URL du script');
+        return;
+      }
+      localStorage.setItem(SHEET_URL_STORAGE_KEY, url);
+      closeCloudModal();
+      await sendActionToGoogleSheet({ action: 'bulk_upsert', bobines: bobines });
+    }
+
+    /**
+     * Écouteurs d'événements
+     */
+    function setupEventListeners() {
+      document.getElementById('select-bobine').addEventListener('change', (e) => {
+        appState.selectedBobineId = e.target.value;
+        saveAppState();
+        calculateAndRender();
+      });
+
+      document.getElementById('input-width').addEventListener('input', (e) => {
+        appState.width = parseFloat(e.target.value) || 0;
+        saveAppState();
+        calculateAndRender();
+      });
+
+      document.getElementById('input-height').addEventListener('input', (e) => {
+        appState.height = parseFloat(e.target.value) || 0;
+        saveAppState();
+        calculateAndRender();
+      });
+
+      document.getElementById('search-bobine').addEventListener('input', (e) => {
+        renderBobinesList(e.target.value);
+      });
+
+      ['field-paper-w', 'field-paper-h', 'field-cal-laize', 'field-cal-long', 'field-ideal-laize', 'field-ideal-long'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateModalPreview);
+      });
+
+      document.getElementById('form-bobine').addEventListener('submit', handleBobineSubmit);
+      document.getElementById('btn-confirm-delete-action').addEventListener('click', confirmDeleteBobine);
+    }
+
+    /**
+     * Navigation
+     */
+    function switchTab(tabName) {
+      const calcScreen = document.getElementById('screen-calculator');
+      const bobScreen = document.getElementById('screen-bobines');
+      const histScreen = document.getElementById('screen-history');
+      const navCalc = document.getElementById('nav-calculator');
+      const navBob = document.getElementById('nav-bobines');
+      const navHist = document.getElementById('nav-history');
+
+      const activeClasses = ['bg-amber-500/15', 'text-amber-600', 'dark:text-amber-400'];
+      const inactiveClasses = ['text-slate-500', 'dark:text-slate-400', 'hover:bg-slate-100', 'dark:hover:bg-slate-800'];
+
+      [calcScreen, bobScreen, histScreen].forEach(el => el.classList.add('hidden'));
+      [navCalc, navBob, navHist].forEach(btn => {
+        btn.classList.remove(...activeClasses);
+        btn.classList.add(...inactiveClasses);
+      });
+
+      if (tabName === 'calculator') {
+        calcScreen.classList.remove('hidden');
+        navCalc.classList.add(...activeClasses);
+        navCalc.classList.remove(...inactiveClasses);
+        renderBobineSelect();
+        calculateAndRender();
+      } else if (tabName === 'bobines') {
+        bobScreen.classList.remove('hidden');
+        navBob.classList.add(...activeClasses);
+        navBob.classList.remove(...inactiveClasses);
+        renderBobinesList(document.getElementById('search-bobine').value);
+      } else if (tabName === 'history') {
+        histScreen.classList.remove('hidden');
+        navHist.classList.add(...activeClasses);
+        navHist.classList.remove(...inactiveClasses);
+        renderHistoryTable();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setOrientation(orient) {
+      appState.orientation = orient === 'horizontal' ? 'horizontal' : 'vertical';
+      saveAppState();
+      updateOrientationUI();
+      calculateAndRender();
+    }
+
+    function updateOrientationUI() {
+      const btnVert = document.getElementById('btn-orient-vertical');
+      const btnHorz = document.getElementById('btn-orient-horizontal');
+      const badgeW = document.getElementById('badge-axis-width');
+      const badgeH = document.getElementById('badge-axis-height');
+
+      const activeStyle = ['bg-amber-500', 'text-slate-950', 'shadow-sm'];
+      const inactiveStyle = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-white'];
+
+      if (appState.orientation === 'vertical') {
+        btnVert.classList.add(...activeStyle);
+        btnVert.classList.remove(...inactiveStyle);
+        btnHorz.classList.remove(...activeStyle);
+        btnHorz.classList.add(...inactiveStyle);
+
+        badgeW.textContent = 'Sur laize rouleau';
+        badgeW.className = 'text-[11px] font-semibold text-amber-600 dark:text-amber-400';
+        badgeH.textContent = 'Sur longueur rouleau';
+        badgeH.className = 'text-[11px] font-semibold text-slate-500 dark:text-slate-400';
+      } else {
+        btnHorz.classList.add(...activeStyle);
+        btnHorz.classList.remove(...inactiveStyle);
+        btnVert.classList.remove(...activeStyle);
+        btnVert.classList.add(...inactiveStyle);
+
+        badgeW.textContent = 'Sur longueur rouleau';
+        badgeW.className = 'text-[11px] font-semibold text-slate-500 dark:text-slate-400';
+        badgeH.textContent = 'Sur laize rouleau';
+        badgeH.className = 'text-[11px] font-semibold text-amber-600 dark:text-amber-400';
+      }
+    }
+
+    function applyPreset(w, h) {
+      appState.width = w;
+      appState.height = h;
+      document.getElementById('input-width').value = w.toFixed(1);
+      document.getElementById('input-height').value = h.toFixed(1);
+      saveAppState();
+      calculateAndRender();
+    }
+
+    /**
+     * Moteur Mathématique
+     */
+    function getPaperAxes(paperW, paperH, testOrientation) {
+      if (testOrientation === 'rotated') {
+        return { paperLaize: paperH, paperLong: paperW };
+      }
+      return { paperLaize: paperW, paperLong: paperH };
+    }
+
+    function computeCoefficients(bobine) {
+      const { paperLaize, paperLong } = getPaperAxes(bobine.paperW, bobine.paperH, bobine.testOrientation);
+
+      const coeffRetraitLaize = paperLaize / bobine.calLaize;
+      const coeffRetraitLong = paperLong / bobine.calLong;
+      const coeffTensionLaize = bobine.idealLaize / paperLaize;
+      const coeffTensionLong = bobine.idealLong / paperLong;
+
+      return {
+        paperLaize,
+        paperLong,
+        coeffRetraitLaize,
+        coeffRetraitLong,
+        coeffTensionLaize,
+        coeffTensionLong,
+        facteurRipLaize: coeffTensionLaize * coeffRetraitLaize,
+        facteurRipLong: coeffTensionLong * coeffRetraitLong
+      };
+    }
+
+    function calculateAndRender() {
+      const bobine = bobines.find(b => b.id === appState.selectedBobineId) || bobines[0];
+      if (!bobine) return;
+
+      const c = computeCoefficients(bobine);
+      const wDesign = parseFloat(appState.width) || 0;
+      const hDesign = parseFloat(appState.height) || 0;
+
+      const metaEl = document.getElementById('selected-bobine-meta');
+      metaEl.innerHTML = bobine.notes
+        ? `<div class="truncate">Calandre : <span class="font-semibold text-slate-700 dark:text-slate-300">${escapeHtml(bobine.notes)}</span></div>`
+        : '';
+
+      let ripWidth = 0;
+      let ripHeight = 0;
+      let sewingWidth = 0;
+      let sewingHeight = 0;
+
+      if (appState.orientation === 'vertical') {
+        ripWidth = wDesign * c.coeffTensionLaize * c.coeffRetraitLaize;
+        ripHeight = hDesign * c.coeffTensionLong * c.coeffRetraitLong;
+        sewingWidth = wDesign * c.coeffTensionLaize;
+        sewingHeight = hDesign * c.coeffTensionLong;
+      } else {
+        ripWidth = wDesign * c.coeffTensionLong * c.coeffRetraitLong;
+        ripHeight = hDesign * c.coeffTensionLaize * c.coeffRetraitLaize;
+        sewingWidth = wDesign * c.coeffTensionLong;
+        sewingHeight = hDesign * c.coeffTensionLaize;
+      }
+
+      document.getElementById('res-rip-width').textContent = ripWidth.toFixed(2);
+      document.getElementById('res-rip-height').textContent = ripHeight.toFixed(2);
+
+      const diffW = ripWidth - wDesign;
+      const diffH = ripHeight - hDesign;
+      const pctW = wDesign > 0 ? ((diffW / wDesign) * 100).toFixed(1) : '0.0';
+      const pctH = hDesign > 0 ? ((diffH / hDesign) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('diff-rip-width').textContent =
+        `${diffW >= 0 ? '+' : ''}${diffW.toFixed(2)} cm (${pctW >= 0 ? '+' : ''}${pctW}%)`;
+      document.getElementById('diff-rip-height').textContent =
+        `${diffH >= 0 ? '+' : ''}${diffH.toFixed(2)} cm (${pctH >= 0 ? '+' : ''}${pctH}%)`;
+
+      document.getElementById('res-sewing-dims').textContent =
+        `${sewingWidth.toFixed(2)} × ${sewingHeight.toFixed(2)} cm`;
+
+      // Mise à jour du schéma SVG du calculateur principal
+      const svgWLabel = document.getElementById('svg-calc-w-label');
+      const svgHLabel = document.getElementById('svg-calc-h-label');
+      if (svgWLabel && svgHLabel) {
+        if (appState.orientation === 'vertical') {
+          svgWLabel.textContent = `L : ${wDesign || 0} cm (Laize)`;
+          svgHLabel.textContent = `H : ${hDesign || 0} cm (Longueur)`;
+        } else {
+          svgWLabel.textContent = `H : ${hDesign || 0} cm (Laize 90°)`;
+          svgHLabel.textContent = `L : ${wDesign || 0} cm (Long. 90°)`;
+        }
+      }
+    }
+
+    function renderBobineSelect() {
+      const select = document.getElementById('select-bobine');
+      select.innerHTML = bobines.map(b => `
+        <option value="${b.id}" ${b.id === appState.selectedBobineId ? 'selected' : ''}>
+          ${escapeHtml(b.name)}
+        </option>
+      `).join('');
+      document.getElementById('badge-bobines-count').textContent = bobines.length;
+    }
+
+    function renderBobinesList(filter = '') {
+      const container = document.getElementById('bobines-list');
+      const query = filter.trim().toLowerCase();
+
+      const filtered = bobines.filter(b =>
+        b.name.toLowerCase().includes(query) ||
+        (b.notes && b.notes.toLowerCase().includes(query)) ||
+        (b.date && b.date.includes(query))
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white dark:bg-slate-850 rounded-2xl p-8 text-center border border-dashed border-slate-300 dark:border-slate-700 space-y-2">
+            <p class="text-sm font-bold text-slate-600 dark:text-slate-300">Aucune bobine trouvée</p>
+            <p class="text-xs text-slate-500">Ajoutez un nouveau test tissu avec vos dimensions papier pour commencer.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(b => {
+        const c = computeCoefficients(b);
+        const pctLaize = ((c.facteurRipLaize - 1) * 100).toFixed(2);
+        const pctLong = ((c.facteurRipLong - 1) * 100).toFixed(2);
+        const rip1mLaize = (100 * c.facteurRipLaize).toFixed(2);
+        const rip1mLong = (100 * c.facteurRipLong).toFixed(2);
+        const isSelected = b.id === appState.selectedBobineId;
+
+        return `
+          <article class="bg-white dark:bg-slate-850 rounded-2xl p-4 shadow-sm border ${isSelected ? 'border-amber-500/70 ring-1 ring-amber-500/30' : 'border-slate-200 dark:border-slate-800'} space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-base font-extrabold text-slate-900 dark:text-white">${escapeHtml(b.name)}</h3>
+                  ${isSelected ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400">Active</span>' : ''}
+                </div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap">
+                  <span>Testé le ${formatDateFr(b.date)}</span>
+                  <span>•</span>
+                  <span class="font-mono font-semibold text-indigo-600 dark:text-indigo-400">Papier ${b.paperW}×${b.paperH} cm</span>
+                </div>
+              </div>
+
+              <button type="button" onclick="selectAndUseBobine('${b.id}')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-700 dark:text-slate-200 transition shrink-0">
+                Utiliser
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-900/80 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800">
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">Après calandre (Laize / Long)</span>
+                <span class="font-mono font-bold text-slate-800 dark:text-slate-200">${b.calLaize.toFixed(2)} / ${b.calLong.toFixed(2)} cm</span>
+              </div>
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">Cadre test (Laize / Long)</span>
+                <span class="font-mono font-bold text-slate-800 dark:text-slate-200">${b.idealLaize.toFixed(2)} / ${b.idealLong.toFixed(2)} cm</span>
+              </div>
+              <div class="col-span-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between flex-wrap gap-1 font-mono text-[11px]">
+                <span class="text-emerald-600 dark:text-emerald-400 font-extrabold">Étalon 1m×1m RIP : ${rip1mLaize} × ${rip1mLong} cm</span>
+                <span class="text-slate-500 dark:text-slate-400">(${pctLaize >= 0 ? '+' : ''}${pctLaize}% / ${pctLong >= 0 ? '+' : ''}${pctLong}%)</span>
+              </div>
+            </div>
+
+            ${b.notes ? `
+              <div class="text-xs text-slate-600 dark:text-slate-400 bg-slate-100/60 dark:bg-slate-900/40 px-3 py-2 rounded-lg flex items-center gap-2">
+                <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+                <span>${escapeHtml(b.notes)}</span>
+              </div>
+            ` : ''}
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="button" onclick="openBobineModal('${b.id}')" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+                Modifier
+              </button>
+              <button type="button" onclick="askDeleteBobine('${b.id}')" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                </svg>
+                Supprimer
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function selectAndUseBobine(id) {
+      appState.selectedBobineId = id;
+      saveAppState();
+      switchTab('calculator');
+      showToast('Bobine sélectionnée');
+    }
+
+    function setPaperPreset(w, h) {
+      document.getElementById('field-paper-w').value = w.toFixed(2);
+      document.getElementById('field-paper-h').value = h.toFixed(2);
+      updateModalPreview();
+    }
+
+    function setTestOrientation(mode) {
+      modalTestOrientation = mode === 'rotated' ? 'rotated' : 'normal';
+      updateTestOrientationUI();
+      updateModalPreview();
+    }
+
+    function updateTestOrientationUI() {
+      const btnNorm = document.getElementById('btn-test-orient-normal');
+      const btnRot = document.getElementById('btn-test-orient-rotated');
+
+      const active = ['border-amber-500', 'bg-amber-500/15', 'text-amber-700', 'dark:text-amber-300'];
+      const inactive = ['border-slate-200', 'dark:border-slate-700', 'bg-white', 'dark:bg-slate-900', 'text-slate-600', 'dark:text-slate-400'];
+
+      if (modalTestOrientation === 'normal') {
+        btnNorm.classList.add(...active);
+        btnNorm.classList.remove(...inactive);
+        btnRot.classList.remove(...active);
+        btnRot.classList.add(...inactive);
+      } else {
+        btnRot.classList.add(...active);
+        btnRot.classList.remove(...inactive);
+        btnNorm.classList.remove(...active);
+        btnNorm.classList.add(...inactive);
+      }
+    }
+
+    function copyPaperToFrameTest() {
+      const paperW = parseFloat(document.getElementById('field-paper-w').value) || 0;
+      const paperH = parseFloat(document.getElementById('field-paper-h').value) || 0;
+      const { paperLaize, paperLong } = getPaperAxes(paperW, paperH, modalTestOrientation);
+      if (paperLaize > 0) document.getElementById('field-ideal-laize').value = paperLaize.toFixed(2);
+      if (paperLong > 0) document.getElementById('field-ideal-long').value = paperLong.toFixed(2);
+      updateModalPreview();
+      showToast('Dimensions papier appliquées au cadre');
+    }
+
+    function openBobineModal(bobineId = null) {
+      const modal = document.getElementById('modal-bobine');
+      const title = document.getElementById('modal-title');
+      const idInput = document.getElementById('edit-bobine-id');
+
+      if (bobineId) {
+        const b = bobines.find(item => item.id === bobineId);
+        if (!b) return;
+        title.textContent = 'Modifier le test bobine';
+        idInput.value = b.id;
+        document.getElementById('field-name').value = b.name;
+        document.getElementById('field-date').value = b.date || new Date().toISOString().split('T')[0];
+        document.getElementById('field-paper-w').value = b.paperW.toFixed(2);
+        document.getElementById('field-paper-h').value = b.paperH.toFixed(2);
+        modalTestOrientation = b.testOrientation || 'normal';
+        document.getElementById('field-cal-laize').value = b.calLaize.toFixed(2);
+        document.getElementById('field-cal-long').value = b.calLong.toFixed(2);
+        document.getElementById('field-ideal-laize').value = b.idealLaize.toFixed(2);
+        document.getElementById('field-ideal-long').value = b.idealLong.toFixed(2);
+        document.getElementById('field-notes').value = b.notes || '';
+      } else {
+        title.textContent = 'Nouveau test bobine';
+        idInput.value = '';
+        document.getElementById('form-bobine').reset();
+        document.getElementById('field-date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('field-paper-w').value = '100.00';
+        document.getElementById('field-paper-h').value = '100.00';
+        modalTestOrientation = 'normal';
+      }
+
+      updateTestOrientationUI();
+      updateModalPreview();
+      modal.classList.remove('hidden');
+    }
+
+    function closeBobineModal() {
+      document.getElementById('modal-bobine').classList.add('hidden');
+    }
+
+    function updateModalPreview() {
+      const paperW = parseFloat(document.getElementById('field-paper-w').value) || 0;
+      const paperH = parseFloat(document.getElementById('field-paper-h').value) || 0;
+      const calL = parseFloat(document.getElementById('field-cal-laize').value) || 0;
+      const calH = parseFloat(document.getElementById('field-cal-long').value) || 0;
+      const idL = parseFloat(document.getElementById('field-ideal-laize').value) || 0;
+      const idH = parseFloat(document.getElementById('field-ideal-long').value) || 0;
+
+      // Mise à jour des illustrations SVG dans la modale avec les valeurs saisies ou d'exemple
+      const svgPaperW = document.getElementById('svg-paper-w-txt');
+      const svgPaperH = document.getElementById('svg-paper-h-txt');
+      if (svgPaperW) svgPaperW.textContent = `Largeur : ${paperW > 0 ? paperW.toFixed(1) : '100.0'} cm`;
+      if (svgPaperH) svgPaperH.textContent = `H: ${paperH > 0 ? paperH.toFixed(1) : '100.0'} cm`;
+
+      document.getElementById('lbl-orient-normal-desc').textContent =
+        `Larg. (${paperW || '?'} cm) → Laize | Haut. (${paperH || '?'} cm) → Long.`;
+      document.getElementById('lbl-orient-rotated-desc').textContent =
+        `Haut. (${paperH || '?'} cm) → Laize | Larg. (${paperW || '?'} cm) → Long.`;
+
+      const { paperLaize, paperLong } = getPaperAxes(paperW, paperH, modalTestOrientation);
+      document.getElementById('hint-paper-laize').textContent =
+        `Papier : ${paperLaize > 0 ? paperLaize.toFixed(2) + ' cm' : '—'}`;
+      document.getElementById('hint-paper-long').textContent =
+        `Papier : ${paperLong > 0 ? paperLong.toFixed(2) + ' cm' : '—'}`;
+
+      const svgCalLaize = document.getElementById('svg-cal-laize-val');
+      const svgCalLong = document.getElementById('svg-cal-long-val');
+      const svgCalSummary = document.getElementById('svg-cal-axes-summary');
+      if (svgCalLaize) svgCalLaize.textContent = calL > 0 ? `${calL.toFixed(1)} cm` : 'ex: 98.1 cm';
+      if (svgCalLong) svgCalLong.textContent = `LONGUEUR ROULEAU (${calH > 0 ? calH.toFixed(1) + ' cm' : 'ex: 98.5 cm'}) →`;
+      if (svgCalSummary) {
+        svgCalSummary.textContent = `Laize: ${paperLaize || 100}→${calL || '?'} | Long: ${paperLong || 100}→${calH || '?'}`;
+      }
+
+      const svgFrameLaize = document.getElementById('svg-frame-laize-val');
+      const svgFrameLong = document.getElementById('svg-frame-long-val');
+      if (svgFrameLaize) svgFrameLaize.textContent = idL > 0 ? `${idL.toFixed(1)} cm` : 'ex: 99.0 cm';
+      if (svgFrameLong) svgFrameLong.textContent = `CADRE LONGUEUR (${idH > 0 ? idH.toFixed(1) + ' cm' : 'ex: 99.3 cm'})`;
+
+      const retL = (paperLaize > 0 && calL > 0) ? (paperLaize / calL) : 1;
+      const retH = (paperLong > 0 && calH > 0) ? (paperLong / calH) : 1;
+      const tenL = (paperLaize > 0 && idL > 0) ? (idL / paperLaize) : 1;
+      const tenH = (paperLong > 0 && idH > 0) ? (idH / paperLong) : 1;
+
+      document.getElementById('prev-ret-laize').textContent = retL.toFixed(4);
+      document.getElementById('prev-ret-long').textContent = retH.toFixed(4);
+      document.getElementById('prev-ten-laize').textContent = tenL.toFixed(4);
+      document.getElementById('prev-ten-long').textContent = tenH.toFixed(4);
+
+      const rip1mLaize = 100.0 * retL * tenL;
+      const rip1mLong = 100.0 * retH * tenH;
+      const diff1mLaize = rip1mLaize - 100.0;
+      const diff1mLong = rip1mLong - 100.0;
+      const pct1mLaize = ((retL * tenL - 1) * 100).toFixed(2);
+      const pct1mLong = ((retH * tenH - 1) * 100).toFixed(2);
+
+      document.getElementById('prev-1m-rip-laize').textContent = rip1mLaize.toFixed(2);
+      document.getElementById('prev-1m-rip-long').textContent = rip1mLong.toFixed(2);
+
+      document.getElementById('prev-1m-diff-laize').textContent =
+        `${diff1mLaize >= 0 ? '+' : ''}${diff1mLaize.toFixed(2)} cm (${pct1mLaize >= 0 ? '+' : ''}${pct1mLaize}%)`;
+      document.getElementById('prev-1m-diff-long').textContent =
+        `${diff1mLong >= 0 ? '+' : ''}${diff1mLong.toFixed(2)} cm (${pct1mLong >= 0 ? '+' : ''}${pct1mLong}%)`;
+
+      const sew1mLaize = (100.0 * tenL).toFixed(2);
+      const sew1mLong = (100.0 * tenH).toFixed(2);
+      document.getElementById('prev-1m-sewing').textContent = `${sew1mLaize} × ${sew1mLong} cm`;
+    }
+
+    async function handleBobineSubmit(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-bobine-id').value;
+      const name = document.getElementById('field-name').value.trim();
+      const date = document.getElementById('field-date').value || new Date().toISOString().split('T')[0];
+      const paperW = parseFloat(document.getElementById('field-paper-w').value);
+      const paperH = parseFloat(document.getElementById('field-paper-h').value);
+      const calLaize = parseFloat(document.getElementById('field-cal-laize').value);
+      const calLong = parseFloat(document.getElementById('field-cal-long').value);
+      const idealLaize = parseFloat(document.getElementById('field-ideal-laize').value);
+      const idealLong = parseFloat(document.getElementById('field-ideal-long').value);
+      const notes = document.getElementById('field-notes').value.trim();
+
+      if (!name || isNaN(paperW) || isNaN(paperH) || isNaN(calLaize) || isNaN(calLong) || isNaN(idealLaize) || isNaN(idealLong)) {
+        showToast('Veuillez remplir toutes les dimensions');
+        return;
+      }
+
+      let savedBobine;
+      if (editId) {
+        const index = bobines.findIndex(b => b.id === editId);
+        if (index !== -1) {
+          savedBobine = {
+            ...bobines[index],
+            name, date, paperW, paperH,
+            testOrientation: modalTestOrientation,
+            calLaize, calLong, idealLaize, idealLong, notes
+          };
+          bobines[index] = savedBobine;
+          historyLogs.unshift(createHistoryEntry('MODIFICATION', savedBobine));
+        }
+        showToast('Bobine mise à jour');
+      } else {
+        savedBobine = {
+          id: 'bob-' + Date.now(),
+          name, date, paperW, paperH,
+          testOrientation: modalTestOrientation,
+          calLaize, calLong, idealLaize, idealLong, notes
+        };
+        bobines.unshift(savedBobine);
+        historyLogs.unshift(createHistoryEntry('NOUVEAU TEST', savedBobine));
+        appState.selectedBobineId = savedBobine.id;
+        saveAppState();
+        showToast('Nouvelle bobine enregistrée');
+      }
+
+      saveBobinesLocally();
+      saveHistoryLocally();
+      closeBobineModal();
+      renderBobinesList(document.getElementById('search-bobine').value);
+      renderHistoryTable();
+      renderBobineSelect();
+      calculateAndRender();
+
+      // Envoi vers Google Sheets en arrière-plan
+      if (savedBobine) {
+        await sendActionToGoogleSheet({ action: 'upsert', bobine: savedBobine });
+      }
+    }
+
+    function askDeleteBobine(id) {
+      if (bobines.length <= 1) {
+        showToast('Impossible : conservez au moins 1 bobine');
+        return;
+      }
+      const b = bobines.find(item => item.id === id);
+      if (!b) return;
+      pendingDeleteId = id;
+      document.getElementById('delete-confirm-text').textContent =
+        `Voulez-vous vraiment supprimer le lot « ${b.name} » de l'application et de Google Sheets ?`;
+      document.getElementById('modal-confirm-delete').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      document.getElementById('modal-confirm-delete').classList.add('hidden');
+    }
+
+    async function confirmDeleteBobine() {
+      if (!pendingDeleteId) return;
+      const deletedId = pendingDeleteId;
+      bobines = bobines.filter(b => b.id !== deletedId);
+      if (appState.selectedBobineId === deletedId && bobines.length > 0) {
+        appState.selectedBobineId = bobines[0].id;
+        saveAppState();
+      }
+      saveBobinesLocally();
+      closeDeleteModal();
+      renderBobinesList(document.getElementById('search-bobine').value);
+      renderBobineSelect();
+      calculateAndRender();
+      showToast('Bobine supprimée');
+
+      await sendActionToGoogleSheet({ action: 'delete', id: deletedId });
+    }
+
+    function copyTextToClipboard(text, label) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`${label} copié : ${text}`);
+      } catch (err) {
+        showToast('Erreur lors de la copie');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function copySingleValue(elementId, label) {
+      const val = document.getElementById(elementId).textContent.trim();
+      copyTextToClipboard(val, label);
+    }
+
+    function copyBothDimensions() {
+      const w = document.getElementById('res-rip-width').textContent.trim();
+      const h = document.getElementById('res-rip-height').textContent.trim();
+      copyTextToClipboard(`${w} x ${h}`, 'Format L × H');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function formatDateFr(isoDate) {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
